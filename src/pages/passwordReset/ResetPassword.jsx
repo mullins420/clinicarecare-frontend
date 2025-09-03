@@ -1,0 +1,130 @@
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { RiLockFill } from "@remixicon/react";
+import ErrorAlert from "@/components/ErrorAlert";
+import { ResetPasswordSchema } from "@/utils/dataSchema";
+import { useMutation } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { useSearchParams } from "react-router";
+import { useNavigate } from "react-router";
+
+
+export default function ResetPassword() {
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState(null);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(ResetPasswordSchema),
+  });
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  //look for values on our url bar
+  const email = searchParams.get("email");
+  const token = searchParams.get("token");
+
+  const mutation = useMutation({
+    mutationFn: ResetPassword,
+    onSuccess: (Response) => {
+      toast.success(Response?.data?.message);
+      navigate("/account/signin");
+    },
+    onError: (error) => {
+     import.meta.env.DEV && console.log(error);
+      setError(error?.response?.data?.message);
+    },
+  });
+
+  const onSubmit = async (data) => {
+    const userData = { ...data, email, token };
+    mutation.mutate(userData);
+  };
+
+  const togglePassword = () => {
+    setShowPassword((prev) => !prev);
+  };
+  const toggleConfirmPassword = () => setShowConfirmPassword((prev) => !prev);
+
+  return (
+    <>
+      <div className=" flex items-center justify-center min-h-[93vh] gap-2 ">
+        <form action="" className="mt-20" onSubmit={handleSubmit(onSubmit)}>
+          <div className="fieldset bg-white border-base-300 rounded-xl shadow-lg w-[22rem] md:w-sm border p-5  ">
+            <div className="flex flex-col items-center gap-2 pb-2">
+              <div className="border rounded-full h-10 w-10 border-blue-500 shadow-lg">
+                <RiLockFill size={36} className="text-blue-500 p-2" />
+              </div>
+              <h1 className="text-2xl font-bold">Create New Password</h1>
+              <p className="text-gray-600 text-center text-[0.95rem] ">
+                Please enter a new password. Your new password must be different
+                from your previous password.
+              </p>
+            </div>
+            <div className="w-full md:w-[350px]">
+              {error && <ErrorAlert error={error} />}
+              <label className="label font-bold text-black ">Password</label>
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  className="input w-full"
+                  placeholder="Password"
+                  {...register("password")}
+                  id="password"
+                />
+                <button
+                  type="button"
+                  className="absolute top-1/4 right-3  cursor-pointer semi-bold"
+                  onClick={togglePassword}
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+              {errors.password && (
+                <p className="text-red-500">{errors.password.message}</p>
+              )}
+            </div>
+
+            <div>
+              <label className="label font-bold text-black ">
+                {" "}
+                Confirm Password
+              </label>
+              <div className="relative">
+                <input
+                  type={showConfirmPassword ? "text" : "password"}
+                  className="input w-full"
+                  placeholder="Confirm Password"
+                  {...register("confirmPassword")}
+                  id="confirmPassword"
+                />
+                <button
+                  type="button"
+                  className="absolute top-1/4 right-3  cursor-pointer semi-bold"
+                  onClick={toggleConfirmPassword}
+                >
+                  {showConfirmPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+              {errors.confirmPassword && (
+                <p className="text-red-500">{errors.confirmPassword.message}</p>
+              )}
+            </div>
+            <button
+              className="btn bg-[#2B7FFF] hover:bg-[#1E5FCC] mt-4 text-white"
+              disabled={isSubmitting || mutation.isPending}
+              type="submit"
+            >
+              {isSubmitting || mutation.isPending
+                ? "Resetting..."
+                : "Reset Password"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </>
+  );
+}
